@@ -3,18 +3,7 @@ import Foundation
 
 enum ActivationValidator {
     
-    static func validateActivation(
-        with clientID: String,
-        authorizationStrategy: YandexLoginSDK.AuthorizationStrategy
-    ) throws {
-        if let primacies = ApplicationPrimacy.primacies(for: authorizationStrategy) {
-            for primacy in primacies {
-                guard self.infoDictionaryContainsQueriesScheme(primacy.scheme) else {
-                    throw ActivationError.absentQueriesScheme(scheme: primacy.scheme, primacies: primacies)
-                }
-            }
-        }
-        
+    static func validateActivation(with clientID: String) throws {
         let redirectDeepLinkURLScheme = URLUtilities.urlSchemeDefinedBySDK(forAppWith: clientID)
         if self.infoDictionaryContainsURLTypesScheme(redirectDeepLinkURLScheme) == false {
             throw ActivationError.absentURLTypesScheme(scheme: redirectDeepLinkURLScheme)
@@ -33,14 +22,6 @@ enum ActivationValidator {
         }
         
         return false
-    }
-    
-    private static func infoDictionaryContainsQueriesScheme(_ scheme: String) -> Bool {
-        guard let infoDictionary = Bundle.main.infoDictionary,
-              let queriesSchemes = infoDictionary["LSApplicationQueriesSchemes"] as? [String]
-        else { return false }
-        
-        return queriesSchemes.contains(scheme)
     }
     
 }

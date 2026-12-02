@@ -1,12 +1,12 @@
 
 Pod::Spec.new do |spec|
   spec.name           = "YandexLoginSDK"
-  spec.version        = "3.2.0"
+  spec.version        = "3.3.0"
   spec.summary        = "A library that helps third-party applications authorize in Yandex Services."
   spec.homepage       = "https://yandex.ru/dev/id/doc/"
-  spec.license        = { type: 'Proprietary', text: '2024 © Yandex. All rights reserved.' }
+  spec.license        = { :type => "Apache License, version 2.0" }
   spec.author         = { "Yandex LLC" => "ios-dev@yandex-team.ru" }
-  spec.platform       = :ios, "12.0"
+  spec.platform       = :ios, "15.0"
   spec.swift_version  = "5.0"
   spec.source         = { :git => "https://github.com/yandexmobile/yandex-login-sdk-ios.git", :tag => "#{spec.version}" }
   spec.source_files   = "Sources/**/*", "Vendor/CertificateTransparency/*.{h,mm,cc}"

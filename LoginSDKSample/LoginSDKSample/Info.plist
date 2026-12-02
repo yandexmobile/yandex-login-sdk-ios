@@ -21,11 +21,6 @@
 	<array>
 		<string>Intent</string>
 	</array>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>primaryyandexloginsdk</string>
-		<string>secondaryyandexloginsdk</string>
-	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSExceptionDomains</key>

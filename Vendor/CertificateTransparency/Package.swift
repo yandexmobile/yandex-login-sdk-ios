@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "CertificateTransparency",
     platforms: [
-        .iOS("11.0"),
+        .iOS("15.0"),
     ],
     products: [
         .library(
