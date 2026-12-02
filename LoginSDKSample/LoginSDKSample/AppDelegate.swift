@@ -3,7 +3,6 @@ import UIKit
 import YandexLoginSDK
 
 @main
-
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
@@ -12,7 +11,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        let clientId = "57a8133c69d947388a67164dfdbc46d3"
+        let clientId: String
+        if (UserDefaults.standard.object(forKey: savedClientIdKey) != nil) {
+            clientId = clientIdFromNum(clientIndex: UserDefaults.standard.integer(forKey: savedClientIdKey))
+        } else {
+            clientId = ClientIDs.defaultId.rawValue
+        }
         
         do {
             try YandexLoginSDK.shared.activate(with: clientId)

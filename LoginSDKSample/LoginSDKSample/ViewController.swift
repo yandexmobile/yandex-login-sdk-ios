@@ -43,6 +43,12 @@ final class ViewController: UIViewController {
 
     private var customValues: [String: String] = [:]
     private var customValuesAsArray: [(key: String, value: String)] = []
+    private let deviceSettings: DeviceSettingsViewController = {
+        if #available(iOS 13.0, *) {
+            return DeviceSettingsViewController(style: .insetGrouped)
+        }
+        return DeviceSettingsViewController(style: .grouped)
+    }()
     private var authorizationSource: YandexLoginSDK.AuthorizationStrategy = .default
     private var loginResult: LoginResult? {
         didSet {
@@ -81,6 +87,9 @@ final class ViewController: UIViewController {
         super.viewDidLoad()
         
         self.title = "Yandex LoginSDK \(YandexLoginSDK.version)"
+        self.navigationItem.leftBarButtonItem = UIBarButtonItem(
+            title: "Device", style: .plain, target: self, action: #selector(showDeviceSettings)
+        )
         self.webViewSwitch.isOn = UserDefaults.standard.bool(forKey: self.useWebViewKey)
         self.loadCustomValues()
         self.customValuesAsArray = self.customValues.map { ($0, $1) }
@@ -121,6 +130,10 @@ final class ViewController: UIViewController {
         UserDefaults.standard.set(sender.isOn, forKey: self.useWebViewKey)
     }
 
+    @objc private func showDeviceSettings() {
+        self.navigationController?.pushViewController(self.deviceSettings, animated: true)
+    }
+
     @IBAction func loginButtonPressed(_ sender: UIButton) {
         do {
             let authorizationStrategy: YandexLoginSDK.AuthorizationStrategy
@@ -136,9 +149,18 @@ final class ViewController: UIViewController {
             }
 
             didStartWithCustomID = false
+            if self.deviceSettings.freshLogin {
+                try YandexLoginSDK.shared.logout()
+                self.loginResult = nil
+                if clientIdFromNum(clientIndex: self.clientIDSelector.selectedSegmentIndex) == ClientIDs.withChildId.rawValue {
+                    self.loginWithChildResult = nil
+                }
+            }
             try YandexLoginSDK.shared.authorize(
                 with: self,
                 customValues: self.customValues.isEmpty ? nil : self.customValues,
+                deviceID: self.deviceSettings.deviceID,
+                deviceName: self.deviceSettings.deviceName,
                 authorizationStrategy: authorizationStrategy,
                 webAuthorizationMethod: self.webAuthorizationMethod
             )
@@ -162,10 +184,19 @@ final class ViewController: UIViewController {
             }
 
             didStartWithCustomID = true
+            if self.deviceSettings.freshLogin {
+                try YandexLoginSDK.shared.logout(with: ClientIDs.withChildId.rawValue)
+                if clientIdFromNum(clientIndex: self.clientIDSelector.selectedSegmentIndex) == ClientIDs.withChildId.rawValue {
+                    self.loginResult = nil
+                }
+                self.loginWithChildResult = nil
+            }
             try YandexLoginSDK.shared.authorize(
                 with: ClientIDs.withChildId.rawValue,
                 parentViewController: self,
                 customValues: self.customValues.isEmpty ? nil : self.customValues,
+                deviceID: self.deviceSettings.deviceID,
+                deviceName: self.deviceSettings.deviceName,
                 authorizationStrategy: authorizationStrategy,
                 webAuthorizationMethod: self.webAuthorizationMethod
             )
@@ -274,6 +305,116 @@ final class ViewController: UIViewController {
         }
     }
     
+}
+
+private final class DeviceSettingsViewController: UITableViewController {
+    private var sendDeviceID = false
+    private var sendDeviceName = false
+    private var deviceIDValue = ""
+    private var deviceNameValue = ""
+    private(set) var freshLogin = false
+
+    var deviceID: String? { sendDeviceID ? deviceIDValue : nil }
+    var deviceName: String? { sendDeviceName ? deviceNameValue : nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Device parameters"
+        tableView.accessibilityIdentifier = "deviceSettings"
+    }
+
+    override func numberOfSections(in tableView: UITableView) -> Int { 3 }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        section == 2 ? 1 : 2
+    }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        ["Device ID", "Device name", "Login"][section]
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        switch section {
+        case 0:
+            return "Off: device_id is omitted. On: the value is sent, including an empty string."
+        case 1:
+            return "Off: web login uses the system device name; app login omits device_name. On: the value overrides the name. Settings apply to both Login buttons and are kept only while the sample is running."
+        default:
+            return "When enabled, clears the selected client's saved SDK login before each attempt so device parameters can be sent. This does not sign out of the browser or Yandex app. When disabled, a cached result may be returned without sending parameters."
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        if indexPath.row == 0 {
+            let toggle = UISwitch()
+            switch indexPath.section {
+            case 0:
+                cell.textLabel?.text = "Send device_id"
+                toggle.isOn = sendDeviceID
+                toggle.accessibilityIdentifier = "sendDeviceID"
+                toggle.addTarget(self, action: #selector(deviceIDSwitchChanged(_:)), for: .valueChanged)
+            case 1:
+                cell.textLabel?.text = "Send device_name"
+                toggle.isOn = sendDeviceName
+                toggle.accessibilityIdentifier = "sendDeviceName"
+                toggle.addTarget(self, action: #selector(deviceNameSwitchChanged(_:)), for: .valueChanged)
+            default:
+                cell.textLabel?.text = "Fresh login"
+                toggle.isOn = freshLogin
+                toggle.accessibilityIdentifier = "freshLogin"
+                toggle.addTarget(self, action: #selector(freshLoginSwitchChanged(_:)), for: .valueChanged)
+            }
+            toggle.accessibilityLabel = cell.textLabel?.text
+            cell.accessoryView = toggle
+            cell.selectionStyle = .none
+        } else {
+            let value = indexPath.section == 0 ? deviceIDValue : deviceNameValue
+            cell.textLabel?.text = "Value"
+            cell.detailTextLabel?.text = value.isEmpty ? "Empty string (\"\")" : value
+            cell.detailTextLabel?.numberOfLines = 0
+            cell.accessoryType = .disclosureIndicator
+            cell.accessibilityIdentifier = indexPath.section == 0 ? "deviceIDValue" : "deviceNameValue"
+        }
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        guard indexPath.row == 1 else { return }
+        let isDeviceID = indexPath.section == 0
+        let alert = UIAlertController(
+            title: isDeviceID ? "device_id" : "device_name",
+            message: "Enter the value as plain text. Leave blank to test an empty string. Enable Send to include it in the next login.",
+            preferredStyle: .alert
+        )
+        alert.addTextField { field in
+            field.text = isDeviceID ? self.deviceIDValue : self.deviceNameValue
+            field.placeholder = isDeviceID ? "app-device-id" : "My iPhone"
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+            field.spellCheckingType = .no
+            field.smartQuotesType = .no
+            field.smartDashesType = .no
+            field.clearButtonMode = .whileEditing
+            field.accessibilityIdentifier = "deviceParameterValue"
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Save", style: .default) { [weak self, weak alert] _ in
+            guard let self, let value = alert?.textFields?.first?.text else { return }
+            if isDeviceID {
+                self.deviceIDValue = value
+            } else {
+                self.deviceNameValue = value
+            }
+            self.tableView.reloadRows(at: [indexPath], with: .none)
+        })
+        present(alert, animated: true)
+    }
+
+    @objc private func deviceIDSwitchChanged(_ sender: UISwitch) { sendDeviceID = sender.isOn }
+    @objc private func deviceNameSwitchChanged(_ sender: UISwitch) { sendDeviceName = sender.isOn }
+    @objc private func freshLoginSwitchChanged(_ sender: UISwitch) { freshLogin = sender.isOn }
 }
 
 extension ViewController: UITableViewDelegate {

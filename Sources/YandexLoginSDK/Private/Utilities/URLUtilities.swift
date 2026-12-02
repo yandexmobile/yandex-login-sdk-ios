@@ -27,21 +27,17 @@ enum URLUtilities {
         return scheme == self.urlSchemeDefinedBySDK(forAppWith: clientID)
     }
     
-    static func deepLinkForAppAuthorization(
-        with parameters: AuthorizationParameters,
-        primacy: ApplicationPrimacy
-    ) throws -> URL {
-        var components = URLComponents()
-        components.scheme = primacy.scheme
-        components.host = "authorize"
-        
-        guard let path = components.url?.absoluteString else {
-            throw URLUtilitiesError.couldntCreateURLFromURLComponents(urlComponents: components)
+    static func isCallbackURL(_ url: URL, component: URLComponent, clientID: String) -> Bool {
+        switch component {
+        case .query:
+            return self.isURLSchemeDefinedBySDK(url: url, clientID: clientID)
+        case .fragment:
+            guard let redirect = try? self.redirectUniversalLink(with: clientID),
+                  let expected = URL(string: redirect) else { return false }
+            return url.scheme == expected.scheme && url.host == expected.host && url.path == expected.path
         }
-        
-        return try self.url(with: path, parameters: parameters)
     }
-    
+
     static func universalLinkForAppAuthorization(
         with parameters: AuthorizationParameters,
         primacy: ApplicationPrimacy
@@ -92,7 +88,7 @@ enum URLUtilities {
         includingEnvironmentInfo: Bool = false
     ) throws -> URL {
         var queryParameters = includingEnvironmentInfo ? EnvironmentInfo.parametersWithStringKeys : [:]
-        queryParameters.merge(parameters.asDictionary) { (current, _) in current }
+        queryParameters.merge(parameters.asDictionary) { (_, provided) in provided }
         queryParameters["force_confirm"] = "yes"
         queryParameters["force_fullscreen"] = "yes"
         
@@ -131,7 +127,7 @@ enum URLUtilities {
     private static func redirectUniversalLink(with clientID: String) throws -> String {
         var components = URLComponents()
         components.scheme = "https"
-        components.host = "yx\(clientID).\(YandexLoginSDK.isInTestEnvironment ? "oauth-test" : "oauth").ru"
+        components.host = "yx\(clientID).\(YandexLoginSDK.isInTestEnvironment ? "oauth-test" : "oauth").yandex.ru"
         components.path = "/auth/finish"
         components.query = "platform=ios"
         

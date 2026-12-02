@@ -8,7 +8,7 @@ Pod::Spec.new do |s|
   s.license                = 'MIT'
   s.swift_version          = '5'
   s.requires_arc           = true
-  s.ios.deployment_target  = '11.0'
+  s.ios.deployment_target  = '15.0'
   s.prefix_header_file     = false
   s.frameworks             = 'Security'
   s.libraries              = 'c++'

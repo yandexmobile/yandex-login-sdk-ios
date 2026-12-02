@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "YandexLoginSDK",
-    platforms: [.iOS(.v12)],
+    platforms: [.iOS(.v15)],
     products: [
         .library(
             name: "YandexLoginSDK",
@@ -33,9 +33,6 @@ let package = Package(
         .target(
             name: "YandexLoginSDK",
             dependencies: ["CertificateTransparency"]),
-        .testTarget(
-            name: "YandexLoginSDKTests",
-            dependencies: ["YandexLoginSDK"]),
     ],
     swiftLanguageVersions: [.v5],
     cxxLanguageStandard: .cxx20

@@ -7,6 +7,8 @@ enum CoreLoginSDKError: YandexLoginSDKError {
     case couldntFindStateInStatesManager(state: String)
     case loginSDKIsNotActivated
     case userClosedWebViewController
+    case couldntStartWebAuthenticationSession
+    case couldntPresentWebAuthorization
     case urlIsNotRelatedToLoginSDK(url: URL)
     case invalidActivityType(activityType: String, expectedActivityType: String)
     case absentWebPageURLInUserActivity
@@ -37,6 +39,10 @@ enum CoreLoginSDKError: YandexLoginSDKError {
                       """
         case .userClosedWebViewController:
             message = "User has closed the view controller that presented web authorization content."
+        case .couldntStartWebAuthenticationSession:
+            message = "Could not start the web authentication session."
+        case .couldntPresentWebAuthorization:
+            message = "Could not present web authorization from the requested view controller."
         case .urlIsNotRelatedToLoginSDK(let url):
             message = """
                       URL is not related to SDK.

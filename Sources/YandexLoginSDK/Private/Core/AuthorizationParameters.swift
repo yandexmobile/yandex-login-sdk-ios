@@ -5,6 +5,8 @@ struct AuthorizationParameters {
     let state: String
     let codeChallenge: String?
     let customValues: String?
+    let deviceID: String?
+    let deviceName: String?
     
     var asDictionary: [String: String] {
         var queryParameters = [
@@ -19,6 +21,14 @@ struct AuthorizationParameters {
         
         if let customValues {
             queryParameters["custom_values"] = customValues
+        }
+
+        if let deviceID {
+            queryParameters["device_id"] = deviceID
+        }
+
+        if let deviceName {
+            queryParameters["device_name"] = deviceName
         }
         
         return queryParameters
