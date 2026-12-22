@@ -20,7 +20,7 @@ public final class YandexLoginSDK: NSObject {
     }
 
     public static let shared = YandexLoginSDK()
-    public static let version: String = "3.3.0"
+    public static let version: String = "3.4.0"
     
     private var clientID: String?
     private let observersController = ObserversController()
@@ -157,11 +157,13 @@ public final class YandexLoginSDK: NSObject {
 
     /// Device values apply only to this request and are sent as URL query parameters.
     /// A nil device name preserves the system device name in web authorization.
+    /// Account selection is requested only when authorizing through a supporting app.
     public func authorize(
         with parentViewController: UIViewController,
         customValues: [String: String]? = nil,
         deviceID: String? = nil,
         deviceName: String? = nil,
+        useAccountSelection: Bool = false,
         authorizationStrategy: AuthorizationStrategy = .default,
         webAuthorizationMethod: WebAuthorizationMethod = .system
     ) throws {
@@ -171,18 +173,21 @@ public final class YandexLoginSDK: NSObject {
             customValues: customValues,
             deviceID: deviceID,
             deviceName: deviceName,
+            useAccountSelection: useAccountSelection,
             authorizationStrategy: authorizationStrategy,
             webAuthorizationMethod: webAuthorizationMethod)
     }
 
     /// Device values apply only to this request and are sent as URL query parameters.
     /// A nil device name preserves the system device name in web authorization.
+    /// Account selection is requested only when authorizing through a supporting app.
     public func authorize(
         with clientID: String?,
         parentViewController: UIViewController,
         customValues: [String: String]? = nil,
         deviceID: String? = nil,
         deviceName: String? = nil,
+        useAccountSelection: Bool = false,
         authorizationStrategy: AuthorizationStrategy = .default,
         webAuthorizationMethod: WebAuthorizationMethod = .system
     ) throws {
@@ -192,6 +197,7 @@ public final class YandexLoginSDK: NSObject {
             customValues: customValues,
             deviceID: deviceID,
             deviceName: deviceName,
+            useAccountSelection: useAccountSelection,
             authorizationStrategy: authorizationStrategy,
             webAuthorizationMethod: webAuthorizationMethod,
             onStateGenerated: { _ in }
@@ -202,12 +208,14 @@ public final class YandexLoginSDK: NSObject {
     /// Cached login results do not generate a state or call `onStateGenerated`.
     /// Device values apply only to this request and are sent as URL query parameters.
     /// A nil device name preserves the system device name in web authorization.
+    /// Account selection is requested only when authorizing through a supporting app.
     public func authorize(
         with clientID: String?,
         parentViewController: UIViewController,
         customValues: [String: String]? = nil,
         deviceID: String? = nil,
         deviceName: String? = nil,
+        useAccountSelection: Bool = false,
         authorizationStrategy: AuthorizationStrategy = .default,
         webAuthorizationMethod: WebAuthorizationMethod = .system,
         onStateGenerated: (String) -> Void
@@ -218,6 +226,7 @@ public final class YandexLoginSDK: NSObject {
             customValues: customValues,
             deviceID: deviceID,
             deviceName: deviceName,
+            useAccountSelection: useAccountSelection,
             authorizationStrategy: authorizationStrategy,
             webAuthorizationMethod: webAuthorizationMethod,
             onStateGenerated: onStateGenerated,
@@ -228,6 +237,7 @@ public final class YandexLoginSDK: NSObject {
     /// Delivers the outcome only to this authorization's completion, on the main thread.
     /// Cached results can complete synchronously and do not call `onStateGenerated`.
     /// Use the returned identifier with `cancelAuthorization(_:)` to cancel in-flight authorization.
+    /// Account selection is requested only when authorizing through a supporting app.
     @discardableResult
     public func authorize(
         with clientID: String?,
@@ -235,6 +245,7 @@ public final class YandexLoginSDK: NSObject {
         customValues: [String: String]? = nil,
         deviceID: String? = nil,
         deviceName: String? = nil,
+        useAccountSelection: Bool = false,
         authorizationStrategy: AuthorizationStrategy = .default,
         webAuthorizationMethod: WebAuthorizationMethod = .system,
         onStateGenerated: (String) -> Void,
@@ -246,6 +257,7 @@ public final class YandexLoginSDK: NSObject {
             customValues: customValues,
             deviceID: deviceID,
             deviceName: deviceName,
+            useAccountSelection: useAccountSelection,
             authorizationStrategy: authorizationStrategy,
             webAuthorizationMethod: webAuthorizationMethod,
             onStateGenerated: onStateGenerated,
@@ -267,6 +279,7 @@ public final class YandexLoginSDK: NSObject {
         customValues: [String: String]?,
         deviceID: String?,
         deviceName: String?,
+        useAccountSelection: Bool,
         authorizationStrategy: AuthorizationStrategy,
         webAuthorizationMethod: WebAuthorizationMethod,
         onStateGenerated: (String) -> Void,
@@ -301,7 +314,8 @@ public final class YandexLoginSDK: NSObject {
                 codeChallenge: pkce.codeChallenge,
                 customValues: customValuesAsString,
                 deviceID: deviceID,
-                deviceName: deviceName
+                deviceName: deviceName,
+                useAccountSelection: useAccountSelection
             )
             let webURL: URL
             do {
@@ -645,7 +659,7 @@ extension YandexLoginSDK: SFSafariViewControllerDelegate {
 
 // MARK: Providing web authentiation presentation context
 
-@available (iOS 13.0, *)
+@available(iOS 13.0, *)
 extension YandexLoginSDK: ASWebAuthenticationPresentationContextProviding {
     
     public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

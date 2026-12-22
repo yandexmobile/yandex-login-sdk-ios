@@ -51,7 +51,7 @@ enum URLUtilities {
             throw URLUtilitiesError.couldntCreateURLFromURLComponents(urlComponents: components)
         }
         
-        return try self.url(with: path, parameters: parameters)
+        return try self.url(with: path, parameters: parameters, useAccountSelection: parameters.useAccountSelection)
     }
     
     static func urlForWebAuthorization(with parameters: AuthorizationParameters) throws -> URL {
@@ -85,12 +85,17 @@ enum URLUtilities {
     private static func url(
         with path: String,
         parameters: AuthorizationParameters,
-        includingEnvironmentInfo: Bool = false
+        includingEnvironmentInfo: Bool = false,
+        useAccountSelection: Bool = false
     ) throws -> URL {
         var queryParameters = includingEnvironmentInfo ? EnvironmentInfo.parametersWithStringKeys : [:]
         queryParameters.merge(parameters.asDictionary) { (_, provided) in provided }
         queryParameters["force_confirm"] = "yes"
         queryParameters["force_fullscreen"] = "yes"
+
+        if useAccountSelection {
+            queryParameters["use_account_selection"] = "1"
+        }
         
         if parameters.codeChallenge != nil {
             queryParameters["response_type"] = "code"

@@ -7,6 +7,7 @@ struct AuthorizationParameters {
     let customValues: String?
     let deviceID: String?
     let deviceName: String?
+    let useAccountSelection: Bool
     
     var asDictionary: [String: String] {
         var queryParameters = [
