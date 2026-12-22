@@ -88,7 +88,7 @@ final class ViewController: UIViewController {
         
         self.title = "Yandex LoginSDK \(YandexLoginSDK.version)"
         self.navigationItem.leftBarButtonItem = UIBarButtonItem(
-            title: "Device", style: .plain, target: self, action: #selector(showDeviceSettings)
+            title: "Settings", style: .plain, target: self, action: #selector(showDeviceSettings)
         )
         self.webViewSwitch.isOn = UserDefaults.standard.bool(forKey: self.useWebViewKey)
         self.loadCustomValues()
@@ -161,6 +161,7 @@ final class ViewController: UIViewController {
                 customValues: self.customValues.isEmpty ? nil : self.customValues,
                 deviceID: self.deviceSettings.deviceID,
                 deviceName: self.deviceSettings.deviceName,
+                useAccountSelection: self.deviceSettings.useAccountSelection,
                 authorizationStrategy: authorizationStrategy,
                 webAuthorizationMethod: self.webAuthorizationMethod
             )
@@ -197,6 +198,7 @@ final class ViewController: UIViewController {
                 customValues: self.customValues.isEmpty ? nil : self.customValues,
                 deviceID: self.deviceSettings.deviceID,
                 deviceName: self.deviceSettings.deviceName,
+                useAccountSelection: self.deviceSettings.useAccountSelection,
                 authorizationStrategy: authorizationStrategy,
                 webAuthorizationMethod: self.webAuthorizationMethod
             )
@@ -313,20 +315,21 @@ private final class DeviceSettingsViewController: UITableViewController {
     private var deviceIDValue = ""
     private var deviceNameValue = ""
     private(set) var freshLogin = false
+    private(set) var useAccountSelection = false
 
     var deviceID: String? { sendDeviceID ? deviceIDValue : nil }
     var deviceName: String? { sendDeviceName ? deviceNameValue : nil }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Device parameters"
+        title = "Authorization settings"
         tableView.accessibilityIdentifier = "deviceSettings"
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int { 3 }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        section == 2 ? 1 : 2
+        2
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
@@ -340,13 +343,13 @@ private final class DeviceSettingsViewController: UITableViewController {
         case 1:
             return "Off: web login uses the system device name; app login omits device_name. On: the value overrides the name. Settings apply to both Login buttons and are kept only while the sample is running."
         default:
-            return "When enabled, clears the selected client's saved SDK login before each attempt so device parameters can be sent. This does not sign out of the browser or Yandex app. When disabled, a cached result may be returned without sending parameters."
+            return "Fresh login clears the selected client's saved SDK login before each attempt. This does not sign out of the browser or Yandex app. Enable it to avoid a cached result when testing account selection. Account selection requests automatic account selection in a supporting Yandex app; it does not apply to web login. Both settings apply to both Login buttons and reset when the sample restarts."
         }
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
-        if indexPath.row == 0 {
+        if indexPath.row == 0 || indexPath.section == 2 {
             let toggle = UISwitch()
             switch indexPath.section {
             case 0:
@@ -359,11 +362,16 @@ private final class DeviceSettingsViewController: UITableViewController {
                 toggle.isOn = sendDeviceName
                 toggle.accessibilityIdentifier = "sendDeviceName"
                 toggle.addTarget(self, action: #selector(deviceNameSwitchChanged(_:)), for: .valueChanged)
-            default:
+            case 2 where indexPath.row == 0:
                 cell.textLabel?.text = "Fresh login"
                 toggle.isOn = freshLogin
                 toggle.accessibilityIdentifier = "freshLogin"
                 toggle.addTarget(self, action: #selector(freshLoginSwitchChanged(_:)), for: .valueChanged)
+            default:
+                cell.textLabel?.text = "Account selection"
+                toggle.isOn = self.useAccountSelection
+                toggle.accessibilityIdentifier = "useAccountSelection"
+                toggle.addTarget(self, action: #selector(accountSelectionSwitchChanged(_:)), for: .valueChanged)
             }
             toggle.accessibilityLabel = cell.textLabel?.text
             cell.accessoryView = toggle
@@ -381,7 +389,7 @@ private final class DeviceSettingsViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard indexPath.row == 1 else { return }
+        guard indexPath.section < 2, indexPath.row == 1 else { return }
         let isDeviceID = indexPath.section == 0
         let alert = UIAlertController(
             title: isDeviceID ? "device_id" : "device_name",
@@ -415,6 +423,7 @@ private final class DeviceSettingsViewController: UITableViewController {
     @objc private func deviceIDSwitchChanged(_ sender: UISwitch) { sendDeviceID = sender.isOn }
     @objc private func deviceNameSwitchChanged(_ sender: UISwitch) { sendDeviceName = sender.isOn }
     @objc private func freshLoginSwitchChanged(_ sender: UISwitch) { freshLogin = sender.isOn }
+    @objc private func accountSelectionSwitchChanged(_ sender: UISwitch) { self.useAccountSelection = sender.isOn }
 }
 
 extension ViewController: UITableViewDelegate {
